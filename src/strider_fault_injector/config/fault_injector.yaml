@@ -1,0 +1,7 @@
+strider_fault_injector:
+  ros__parameters:
+    use_sim_time: true
+    baseline_vel_stddev_mps: 0.015
+    baseline_yaw_rate_stddev_rps: 0.01
+    max_gyro_bias_radps: 0.5
+    baseline_seed: 42
