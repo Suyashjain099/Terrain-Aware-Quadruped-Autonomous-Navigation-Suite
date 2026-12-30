@@ -87,10 +87,9 @@ class StateEstimatorNode final : public rclcpp::Node {
     const Eigen::Vector3d gyro(msg.angular_velocity.x, msg.angular_velocity.y,
                                msg.angular_velocity.z);
 
-    // Guard only against uninitialized zero-accel packets at startup.
-    // Never drop valid legged-impact ticks: accel_clamped below bounds impulse spikes
-    // while keeping gyro integration and position propagation (p += v*dt) alive on ramps!
-    if (accel.norm() < 1.0) {
+    // Guard only against non-finite IMU packets; never drop free-fall/crest-liftoff ticks
+    // (where Gazebo reports |a| ~ 0.02), otherwise gyro integration and p += v*dt freeze completely.
+    if (!accel.allFinite() || !gyro.allFinite()) {
       return;
     }
 
@@ -130,13 +129,9 @@ class StateEstimatorNode final : public rclcpp::Node {
     // Fuse kinematic attitude to eliminate pitch/yaw lag on ramps and crests
     if (fuse_leg_yaw_) {
       const auto& q = msg.pose.pose.orientation;
-      if (res.accepted) {
-        eskf_->update_orientation(Eigen::Quaterniond(q.w, q.x, q.y, q.z), 0.02);
-      } else {
-        const double yaw_meas =
-            std::atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
-        eskf_->update_yaw(yaw_meas);
-      }
+      // Keep pitch/roll responsive during crest velocity bounces (softened stddev when rejected)
+      const double att_std = res.accepted ? 0.015 : 0.04;
+      eskf_->update_orientation(Eigen::Quaterniond(q.w, q.x, q.y, q.z), att_std);
     }
 
     // Fuse smooth height when velocity update was accepted (keeps ramp crest aligned)

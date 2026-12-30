@@ -114,10 +114,11 @@ void Eskf::predict_imu(const Eigen::Vector3d& accel_body, const Eigen::Vector3d&
   // Discrete process noise covariance Q
   StateCov Q = StateCov::Zero();
   const double dt = dt_sec;
-  const double dt2 = dt * dt;
   const double pos_var = config_.pos_process_noise * config_.pos_process_noise * dt;
-  const double vel_var = config_.accel_noise_stddev * config_.accel_noise_stddev * dt2;
-  const double ang_var = config_.gyro_noise_stddev * config_.gyro_noise_stddev * dt2;
+  // Continuous-time IMU white noise integrates as sigma^2 * dt (not dt^2), keeping both
+  // velocity and attitude covariance responsive to real terrain transitions on ramps.
+  const double vel_var = config_.accel_noise_stddev * config_.accel_noise_stddev * dt;
+  const double ang_var = config_.gyro_noise_stddev * config_.gyro_noise_stddev * dt;
   const double ba_var = config_.accel_bias_rw_stddev * config_.accel_bias_rw_stddev * dt;
   const double bg_var = config_.gyro_bias_rw_stddev * config_.gyro_bias_rw_stddev * dt;
 
