@@ -153,6 +153,56 @@ TraversabilitySummary TraversabilityAnalyzer::analyze(
         continue;
       }
 
+      // Drop-off shadow detector: when standing on a raised platform, the vertical wall shadows
+      // the floor right past the rim, leaving an UNKNOWN strip between high ground (0.70 m) and
+      // low floor (0.00 m). Mark the rim cell untraversable if any ray crosses unknown cells to
+      // significantly lower ground at a steeper-than-walkable slope.
+      if (config_.enable_cliff_detection && config_.cliff_shadow_search_cells > 0) {
+        static constexpr std::array<int, 8> kRayDx = {1, -1, 0, 0, 1, 1, -1, -1};
+        static constexpr std::array<int, 8> kRayDy = {0, 0, 1, -1, 1, -1, 1, -1};
+        const float ch = eff_heights[idx];
+        bool is_cliff_rim = false;
+
+        for (std::size_t dir = 0; dir < 8 && !is_cliff_rim; ++dir) {
+          bool saw_unknown = false;
+          const double step_len =
+              std::hypot(static_cast<double>(kRayDx[dir]), static_cast<double>(kRayDy[dir])) *
+              std::max(1e-3, config_.resolution_m);
+          for (int step = 1; step <= config_.cliff_shadow_search_cells; ++step) {
+            const int rx = static_cast<int>(ix) + step * kRayDx[dir];
+            const int ry = static_cast<int>(iy) + step * kRayDy[dir];
+            if (rx < 0 || ry < 0 || rx >= static_cast<int>(nx) || ry >= static_cast<int>(ny)) {
+              break;
+            }
+            const std::size_t ridx =
+                static_cast<std::size_t>(ry) * nx + static_cast<std::size_t>(rx);
+            if (!input[ridx].valid) {
+              saw_unknown = true;
+              continue;
+            }
+            if (!saw_unknown) {
+              // Immediate neighbor is observed; normal step-height check handles adjacent drops.
+              break;
+            }
+            const double drop = static_cast<double>(ch - eff_heights[ridx]);
+            const double dist = static_cast<double>(step) * step_len;
+            if (drop >= config_.cliff_drop_threshold_m && (drop / dist) >= config_.cliff_min_slope) {
+              out.step_height_m = static_cast<float>(drop);
+              stats.max_step_height_m = std::max(stats.max_step_height_m, out.step_height_m);
+              is_cliff_rim = true;
+            }
+            break;
+          }
+        }
+
+        if (is_cliff_rim) {
+          out.classification = CellClass::kUntraversable;
+          out.cost = 100;
+          ++stats.untraversable_cells;
+          continue;
+        }
+      }
+
       // Gather valid neighborhood points for SVD plane fit & step-height check
       std::size_t count = 0;
       double max_step = 0.0;

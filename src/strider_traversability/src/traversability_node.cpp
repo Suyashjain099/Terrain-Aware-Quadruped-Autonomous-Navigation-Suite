@@ -44,7 +44,13 @@ class TraversabilityNode final : public rclcpp::Node {
     cfg.outlier_height_threshold_m = declare_parameter<double>("outlier_height_threshold_m", 0.10);
     cfg.outlier_min_neighbors =
         static_cast<std::size_t>(declare_parameter<int64_t>("outlier_min_neighbors", 5));
+    cfg.enable_cliff_detection = declare_parameter<bool>("enable_cliff_detection", true);
+    cfg.cliff_shadow_search_cells =
+        static_cast<int>(declare_parameter<int64_t>("cliff_shadow_search_cells", 10));
+    cfg.cliff_drop_threshold_m = declare_parameter<double>("cliff_drop_threshold_m", 0.25);
+    cfg.cliff_min_slope = declare_parameter<double>("cliff_min_slope", 0.36);
     resolution_m_ = declare_parameter<double>("resolution_m", 0.20);
+    cfg.resolution_m = resolution_m_;
 
     analyzer_ = std::make_unique<TraversabilityAnalyzer>(cfg);
 

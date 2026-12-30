@@ -210,3 +210,78 @@ TEST(TraversabilityTest, PreservesThinLinearPipeObstacle) {
   EXPECT_EQ(out[5 * kN + 4].classification, CellClass::kUntraversable);
   EXPECT_EQ(out[5 * kN + 4].cost, 100);
 }
+
+TEST(TraversabilityTest, BlocksPlatformCliffAcrossShadowGap) {
+  constexpr std::size_t kNx = 16;
+  constexpr std::size_t kNy = 10;
+  constexpr double kRes = 0.20;
+  auto grid = make_grid(kNx, kNy, kRes);
+  for (std::size_t iy = 0; iy < kNy; ++iy) {
+    for (std::size_t ix = 0; ix < kNx; ++ix) {
+      auto& c = grid[iy * kNx + ix];
+      if (ix <= 5) {
+        c.height = 0.70F;  // Raised loading platform
+        c.max_height = 0.70F;
+      } else if (ix <= 10) {
+        c.valid = false;   // 1.0 m LiDAR shadow gap right off the cliff
+      } else {
+        c.height = 0.0F;   // Warehouse floor below
+        c.max_height = 0.0F;
+      }
+    }
+  }
+
+  std::vector<TraversabilityCell> out;
+  TraversabilityAnalyzer analyzer;
+  analyzer.analyze(grid, kNx, kNy, out);
+
+  // Platform rim cell (ix = 5) facing the shadow drop-off must be blocked
+  EXPECT_EQ(out[5 * kNx + 5].classification, CellClass::kUntraversable);
+  EXPECT_EQ(out[5 * kNx + 5].cost, 100);
+  // Interior platform cell (ix = 3) must remain safe
+  EXPECT_EQ(out[5 * kNx + 3].classification, CellClass::kSafe);
+}
+
+TEST(TraversabilityTest, AllowsGentleRampAcrossShadowGap) {
+  constexpr std::size_t kNx = 16;
+  constexpr std::size_t kNy = 10;
+  constexpr double kRes = 0.20;
+  const double ramp_slope = std::atan2(0.70, 4.0);
+  auto grid = make_grid(kNx, kNy, kRes);
+  for (std::size_t iy = 0; iy < kNy; ++iy) {
+    for (std::size_t ix = 0; ix < kNx; ++ix) {
+      auto& c = grid[iy * kNx + ix];
+      const float h = static_cast<float>((static_cast<double>(kNx - 1 - ix) * kRes) *
+                                         std::tan(ramp_slope));
+      c.height = h;
+      c.max_height = h;
+      if (ix >= 6 && ix <= 9) {
+        c.valid = false;  // 0.8 m unobserved gap inside gentle 9.9 deg ramp
+      }
+    }
+  }
+
+  std::vector<TraversabilityCell> out;
+  TraversabilityAnalyzer analyzer;
+  analyzer.analyze(grid, kNx, kNy, out);
+
+  EXPECT_NE(out[5 * kNx + 5].classification, CellClass::kUntraversable);
+}
+
+TEST(TraversabilityTest, AllowsFlatFloorNextToShadow) {
+  constexpr std::size_t kNx = 14;
+  constexpr std::size_t kNy = 10;
+  auto grid = make_grid(kNx, kNy, 0.20);
+  for (std::size_t iy = 0; iy < kNy; ++iy) {
+    for (std::size_t ix = 5; ix <= 8; ++ix) {
+      grid[iy * kNx + ix].valid = false;  // Shadow gap on flat floor
+    }
+  }
+
+  std::vector<TraversabilityCell> out;
+  TraversabilityAnalyzer analyzer;
+  analyzer.analyze(grid, kNx, kNy, out);
+
+  EXPECT_EQ(out[5 * kNx + 4].classification, CellClass::kSafe);
+  EXPECT_EQ(out[5 * kNx + 4].cost, 0);
+}

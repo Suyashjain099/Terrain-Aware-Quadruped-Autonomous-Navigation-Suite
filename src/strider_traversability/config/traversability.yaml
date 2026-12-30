@@ -13,4 +13,8 @@ strider_traversability:
     enable_outlier_filter: true
     outlier_height_threshold_m: 0.10
     outlier_min_neighbors: 5
+    enable_cliff_detection: true
+    cliff_shadow_search_cells: 10
+    cliff_drop_threshold_m: 0.25
+    cliff_min_slope: 0.36
     resolution_m: 0.20
