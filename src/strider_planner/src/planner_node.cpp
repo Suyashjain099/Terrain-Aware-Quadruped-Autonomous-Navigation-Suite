@@ -45,7 +45,7 @@ class PlannerNode final : public rclcpp::Node {
   PlannerNode() : Node("strider_planner") {
     AStarConfig astar_cfg;
     astar_cfg.lethal_cost = static_cast<int8_t>(declare_parameter<int64_t>("lethal_cost", 90));
-    astar_cfg.unknown_cost = static_cast<int8_t>(declare_parameter<int64_t>("unknown_cost", 18));
+    astar_cfg.unknown_cost = static_cast<int32_t>(declare_parameter<int64_t>("unknown_cost", 18));
     astar_cfg.risk_weight = declare_parameter<double>("risk_weight", 4.0);
     astar_cfg.inflation_radius_m = declare_parameter<double>("inflation_radius_m", 0.35);
     planner_ = std::make_unique<AStarPlanner>(astar_cfg);

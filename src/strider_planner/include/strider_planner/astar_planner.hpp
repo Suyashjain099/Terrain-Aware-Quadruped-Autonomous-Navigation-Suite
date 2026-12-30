@@ -48,9 +48,9 @@ struct Costmap2D {
 
 /// Tuning parameters for traversability-aware A*.
 struct AStarConfig {
-  int8_t lethal_cost{90};   ///< Cells >= lethal_cost are treated as blocked
-  int8_t unknown_cost{18};  ///< Mild penalty encourages staying on observed safe ground
-  double risk_weight{4.0};  ///< Balances terrain risk vs. geometric path length
+  int8_t lethal_cost{90};    ///< Cells >= lethal_cost are treated as blocked
+  int32_t unknown_cost{18};  ///< Penalty encourages staying on observed safe ground (allows >127)
+  double risk_weight{4.0};   ///< Balances terrain risk vs. geometric path length
   double inflation_radius_m{0.35};
   bool allow_unknown{true};
 };

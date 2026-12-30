@@ -2,7 +2,7 @@ strider_planner:
   ros__parameters:
     use_sim_time: true
     lethal_cost: 90
-    unknown_cost: 18
+    unknown_cost: 300
     risk_weight: 4.0
     inflation_radius_m: 0.28
     max_vx_mps: 0.55

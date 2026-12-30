@@ -126,6 +126,26 @@ TEST(AStarPlannerTest, EndsAtExactGoalCoordinates) {
   EXPECT_DOUBLE_EQ(res.path.back().y, exact_goal.y);
 }
 
+TEST(AStarPlannerTest, DoesNotCutDiagonalWallCorners) {
+  auto map = make_flat_costmap(10, 10, 0.25);
+  // Diagonal barrier sealing the upper-right quadrant (no orthogonal opening)
+  map.data[4 * map.width + 5] = 100;
+  map.data[5 * map.width + 4] = 100;
+  AStarConfig cfg;
+  cfg.inflation_radius_m = 0.0;
+  AStarPlanner planner(cfg);
+  // Starting inside the sealed corner (4, 4) vs (5, 5) with wall sealing perimeter
+  for (std::size_t i = 0; i < 10; ++i) {
+    if (i < 5) {
+      map.data[5 * map.width + i] = 100;
+    } else {
+      map.data[4 * map.width + i] = 100;
+    }
+  }
+  const auto res = planner.plan(map, {0.5, 0.5}, {2.0, 2.0});
+  EXPECT_FALSE(res.success);
+}
+
 TEST(LocalControllerTest, TracksPathDetectsBlockedAndGoalReached) {
   auto map = make_flat_costmap(20, 20, 0.25);
   LocalControllerConfig cfg;
