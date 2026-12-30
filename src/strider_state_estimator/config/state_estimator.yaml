@@ -1,0 +1,17 @@
+strider_state_estimator:
+  ros__parameters:
+    use_sim_time: true
+    accel_noise_stddev: 0.35
+    gyro_noise_stddev: 0.015
+    accel_bias_rw_stddev: 0.002
+    gyro_bias_rw_stddev: 0.0005
+    leg_vel_stddev_mps: 0.12
+    vel_mahalanobis_threshold: 4.5
+    max_position_std_m: 0.5
+    max_orientation_std_rad: 0.25
+    max_consecutive_rejections: 5
+    odom_frame: odom
+    base_frame: base_footprint
+    publish_tf: true
+    fuse_leg_yaw: true
+    gravity_mps2: 9.80
