@@ -1,0 +1,13 @@
+strider_planner:
+  ros__parameters:
+    use_sim_time: true
+    lethal_cost: 90
+    unknown_cost: 18
+    risk_weight: 4.0
+    inflation_radius_m: 0.28
+    max_vx_mps: 0.55
+    max_wz_rps: 0.90
+    lookahead_dist_m: 1.2
+    goal_tolerance_m: 0.35
+    backup_speed_mps: 0.25
+    backup_check_dist_m: 0.95
