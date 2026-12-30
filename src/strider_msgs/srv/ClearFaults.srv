@@ -1,0 +1,4 @@
+# Clear all currently active injected faults.
+---
+bool success
+string message

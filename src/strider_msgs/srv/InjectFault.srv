@@ -1,0 +1,10 @@
+# Request deterministic injection of a simulation fault.
+# fault_type matches strider_msgs/FaultEvent constants.
+uint8 fault_type
+bool enable
+float64 magnitude
+float64 duration_sec
+uint64 seed
+---
+bool success
+string message
