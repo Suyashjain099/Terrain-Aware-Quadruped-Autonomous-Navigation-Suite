@@ -1,0 +1,310 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="strider">
+
+  <!-- Quadruped body parameters (Spot / Go2 class footprint) -->
+  <xacro:property name="body_length" value="0.64"/>
+  <xacro:property name="body_width" value="0.30"/>
+  <xacro:property name="body_height" value="0.14"/>
+  <xacro:property name="body_mass" value="12.0"/>
+  <xacro:property name="stand_height" value="0.39"/>
+
+  <xacro:property name="hip_x" value="0.24"/>
+  <xacro:property name="hip_y" value="0.21"/>
+  <xacro:property name="leg_upper_len" value="0.20"/>
+  <xacro:property name="leg_lower_len" value="0.20"/>
+  <xacro:property name="foot_radius" value="0.035"/>
+
+  <material name="dark_grey">
+    <color rgba="0.18 0.20 0.24 1.0"/>
+  </material>
+  <material name="accent_amber">
+    <color rgba="0.95 0.58 0.12 1.0"/>
+  </material>
+  <material name="sensor_black">
+    <color rgba="0.08 0.08 0.09 1.0"/>
+  </material>
+
+  <!-- Ground-projected base frame for clean TF and planning -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${stand_height}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Main torso -->
+  <link name="base_link">
+    <inertial>
+      <!-- Lower effective CoM keeps the rigid-stance quadruped upright over bumps/ramps -->
+      <origin xyz="0 0 -0.22" rpy="0 0 0"/>
+      <mass value="${body_mass}"/>
+      <inertia
+        ixx="${body_mass * (body_width*body_width + body_height*body_height) / 6.0}"
+        ixy="0.0" ixz="0.0"
+        iyy="${body_mass * (body_length*body_length + body_height*body_height) / 6.0}"
+        iyz="0.0"
+        izz="${body_mass * (body_length*body_length + body_width*body_width) / 12.0}"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="accent_amber"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Visual/collision quadruped leg macro (fixed standing stance for autonomy-brain sim) -->
+  <xacro:macro name="quadruped_leg" params="prefix x_sign y_sign">
+    <link name="${prefix}_upper_link">
+      <inertial>
+        <origin xyz="0 0 -0.09" rpy="0 0 0"/>
+        <mass value="0.6"/>
+        <inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.0005"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 -0.09" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.025" length="${leg_upper_len}"/>
+        </geometry>
+        <material name="dark_grey"/>
+      </visual>
+    </link>
+
+    <joint name="${prefix}_hip_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${prefix}_upper_link"/>
+      <origin xyz="${x_sign * hip_x} ${y_sign * hip_y} -0.02" rpy="0 -0.25 0"/>
+    </joint>
+
+    <link name="${prefix}_lower_link">
+      <inertial>
+        <origin xyz="0 0 -0.09" rpy="0 0 0"/>
+        <mass value="0.4"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.0003"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 -0.09" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.018" length="${leg_lower_len}"/>
+        </geometry>
+        <material name="dark_grey"/>
+      </visual>
+    </link>
+
+    <joint name="${prefix}_knee_joint" type="fixed">
+      <parent link="${prefix}_upper_link"/>
+      <child link="${prefix}_lower_link"/>
+      <origin xyz="0 0 -0.17" rpy="0 0.50 0"/>
+    </joint>
+
+    <link name="${prefix}_foot_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.15"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="${foot_radius}"/>
+        </geometry>
+        <material name="sensor_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="${foot_radius}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}_foot_joint" type="fixed">
+      <parent link="${prefix}_lower_link"/>
+      <child link="${prefix}_foot_link"/>
+      <origin xyz="0 0 -0.175" rpy="0 0 0"/>
+    </joint>
+
+    <gazebo reference="${prefix}_foot_link">
+      <mu1>0.05</mu1>
+      <mu2>0.05</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:quadruped_leg prefix="fl" x_sign="1"  y_sign="1"/>
+  <xacro:quadruped_leg prefix="fr" x_sign="1"  y_sign="-1"/>
+  <xacro:quadruped_leg prefix="rl" x_sign="-1" y_sign="1"/>
+  <xacro:quadruped_leg prefix="rr" x_sign="-1" y_sign="-1"/>
+
+  <!-- IMU sensor frame -->
+  <link name="imu_link">
+    <visual>
+      <geometry>
+        <box size="0.04 0.04 0.02"/>
+      </geometry>
+      <material name="sensor_black"/>
+    </visual>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+  </joint>
+
+  <!-- 3D LiDAR frame -->
+  <link name="lidar_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.05" length="0.07"/>
+      </geometry>
+      <material name="sensor_black"/>
+    </visual>
+  </link>
+
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <!-- Elevated payload mast (0.78 m above ground) sees cleanly across the 0.70 m platform
+         and eliminates grazing-angle ring stair-stepping near the top of the ramp -->
+    <origin xyz="0.12 0 0.39" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Front RGB-D camera frame -->
+  <link name="camera_link">
+    <visual>
+      <geometry>
+        <box size="0.03 0.09 0.03"/>
+      </geometry>
+      <material name="sensor_black"/>
+    </visual>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.33 0 0.04" rpy="0 0.18 0"/>
+  </joint>
+
+  <!-- Optical frame (Z forward, X right, Y down) -->
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5707963 0 -1.5707963"/>
+  </joint>
+
+  <!-- Gazebo Harmonic sensors & plugins -->
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <topic>/imu/data_raw</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0005</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0005</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0005</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.01</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.01</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.01</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="lidar_link">
+    <sensor name="lidar_3d" type="gpu_lidar">
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <topic>/lidar</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.1415926</min_angle>
+            <max_angle>3.1415926</max_angle>
+          </horizontal>
+          <vertical>
+            <!-- Wide downward FoV (-50 deg to +15 deg, Livox/OS0-class) eliminates the
+                 close-range blind spot in front of the feet so stale ramp cells always refresh -->
+            <samples>40</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.8726646</min_angle>
+            <max_angle>0.2617994</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>0.25</min>
+          <max>20.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </lidar>
+      <visualize>false</visualize>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="camera_link">
+    <sensor name="front_rgbd" type="rgbd_camera">
+      <always_on>true</always_on>
+      <update_rate>15</update_rate>
+      <topic>/camera</topic>
+      <gz_frame_id>camera_link</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.22</horizontal_fov>
+        <image>
+          <width>320</width>
+          <height>240</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.2</near>
+          <far>10.0</far>
+        </clip>
+        <depth_camera>
+          <clip>
+            <near>0.2</near>
+            <far>10.0</far>
+          </clip>
+        </depth_camera>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- Body-frame velocity controller for smooth flat & ramp navigation -->
+  <gazebo>
+    <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl">
+      <topic>/cmd_vel</topic>
+    </plugin>
+  </gazebo>
+
+  <!-- Evaluation-only ground-truth odometry (NEVER fed to estimator/planner) -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <odom_topic>/ground_truth/odom</odom_topic>
+      <tf_topic>/ground_truth/tf</tf_topic>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <dimensions>3</dimensions>
+    </plugin>
+  </gazebo>
+
+</robot>
