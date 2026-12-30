@@ -1,0 +1,45 @@
+{
+  "name": "strider_ws (ROS 2 Jazzy + Gazebo Harmonic)",
+  "dockerComposeFile": "../docker/docker-compose.yml",
+  "service": "strider",
+  "workspaceFolder": "/strider_ws",
+  "remoteUser": "strider",
+  "shutdownAction": "stopCompose",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "twxs.cmake",
+        "ms-python.python",
+        "redhat.vscode-yaml",
+        "eamodio.gitlens"
+      ],
+      "settings": {
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "clangd.arguments": [
+          "--background-index",
+          "--clang-tidy",
+          "--header-insertion=never",
+          "--completion-style=detailed",
+          "--query-driver=/usr/bin/g++,/usr/bin/clang++"
+        ],
+        "editor.formatOnSave": true,
+        "[cpp]": {
+          "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+        },
+        "[c]": {
+          "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+        },
+        "files.associations": {
+          "*.sdf": "xml",
+          "*.urdf": "xml",
+          "*.xacro": "xml",
+          "*.world": "xml",
+          "*.launch.py": "python"
+        },
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}

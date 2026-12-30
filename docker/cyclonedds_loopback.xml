@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Keep ROS 2 / Cyclone DDS traffic on loopback.
+
+  All nodes of a simulation run inside the same container, so publishing DDS
+  multicast on the container's external interface only wastes Wi-Fi airtime
+  (especially on a phone hotspot) and can make the host's internet very slow.
+  With explicit loopback peers and multicast disabled, discovery and topic
+  traffic stay on 127.0.0.1.
+-->
+<CycloneDDS xmlns="https://cdds.io/config"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+  <Domain Id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="lo" />
+      </Interfaces>
+      <AllowMulticast>false</AllowMulticast>
+    </General>
+    <Discovery>
+      <Peers>
+        <Peer address="127.0.0.1" />
+      </Peers>
+    </Discovery>
+  </Domain>
+</CycloneDDS>
