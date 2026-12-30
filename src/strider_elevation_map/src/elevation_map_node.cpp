@@ -39,7 +39,7 @@ class ElevationMapNode final : public rclcpp::Node {
     cfg.size_x_m = declare_parameter<double>("size_x_m", 12.0);
     cfg.size_y_m = declare_parameter<double>("size_y_m", 12.0);
     cfg.resolution_m = declare_parameter<double>("resolution_m", 0.20);
-    cfg.min_rel_height_m = declare_parameter<double>("min_rel_height_m", -0.8);
+    cfg.min_rel_height_m = declare_parameter<double>("min_rel_height_m", -1.2);
     cfg.max_rel_height_m = declare_parameter<double>("max_rel_height_m", 1.6);
     cfg.measurement_var_m2 = declare_parameter<double>("measurement_var_m2", 0.0025);
     cfg.obstacle_height_margin_m = declare_parameter<double>("obstacle_height_margin_m", 0.35);
@@ -135,7 +135,11 @@ class ElevationMapNode final : public rclcpp::Node {
         continue;
       }
       const Eigen::Vector3d p_map = R * Eigen::Vector3d(*it_x, *it_y, *it_z) + t;
-      map_->integrate_point(p_map.x(), p_map.y(), p_map.z(), robot_z_, pose_z_var_);
+      // Propagate tilt uncertainty lever-arm (sigma_z^2 += r^2 * sigma_tilt^2, ~2 deg std)
+      // so rapid pitch transitions at ramp crests do not carve phantom dips into far-range cells.
+      constexpr double kTiltVarRad2 = 0.0012;
+      const double point_z_var = pose_z_var_ + local_r2 * kTiltVarRad2;
+      map_->integrate_point(p_map.x(), p_map.y(), p_map.z(), robot_z_, point_z_var);
     }
 
     publish_grid(msg.header.stamp);

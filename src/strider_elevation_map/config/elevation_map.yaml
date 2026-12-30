@@ -4,12 +4,12 @@ strider_elevation_map:
     size_x_m: 32.0
     size_y_m: 24.0
     resolution_m: 0.20
-    min_rel_height_m: -0.5
+    min_rel_height_m: -1.2
     max_rel_height_m: 1.6
     measurement_var_m2: 0.0025
     obstacle_height_margin_m: 0.35
-    process_noise_var_per_sec: 0.015
+    process_noise_var_per_sec: 0.0005
     map_frame: odom
     cloud_topic: /lidar/points_faulted
     min_sensor_range_m: 0.60
-    max_sensor_range_m: 6.0
+    max_sensor_range_m: 4.8

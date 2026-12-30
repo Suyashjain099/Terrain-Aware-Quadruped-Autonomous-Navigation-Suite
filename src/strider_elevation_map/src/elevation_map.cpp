@@ -160,14 +160,24 @@ bool ElevationMap::integrate_point(double x, double y, double z, double robot_z,
 
   // Ground-clearing update: solid obstacles cannot float below the floor, so when a lower
   // return appears after a dynamic obstacle moves away, pull the ground mean down smoothly
-  // without letting a single pitch-jitter scan carve a phantom cliff into a ramp.
+  // using the variance-weighted gain — preventing high-variance far-range tilt bounce from
+  // carving a phantom canyon across flat concrete or a ramp entrance.
   if ((static_cast<double>(cell.mean) - z) > 0.08) {
-    cell.mean = static_cast<float>(0.80 * static_cast<double>(cell.mean) + 0.20 * z);
-    cell.variance = static_cast<float>(
-        std::clamp(std::max(static_cast<double>(cell.variance), meas_var), config_.min_var_m2,
-                   config_.max_var_m2));
-    cell.max_height =
-        std::min(cell.max_height, static_cast<float>(std::max(z, static_cast<double>(cell.mean))));
+    if (pose_z_var_m2 < 0.015) {
+      const double p = static_cast<double>(cell.variance);
+      const double alpha = std::clamp(p / (p + meas_var), 0.02, 0.20);
+      cell.mean = static_cast<float>((1.0 - alpha) * static_cast<double>(cell.mean) + alpha * z);
+      cell.variance = static_cast<float>(
+          std::clamp(std::max(p, meas_var), config_.min_var_m2, config_.max_var_m2));
+      cell.max_height =
+          std::min(cell.max_height, static_cast<float>(std::max(z, static_cast<double>(cell.mean))));
+    } else {
+      // Far-range uncertain return: pull only gently via standard Kalman gain
+      const double p = static_cast<double>(cell.variance);
+      const double k = std::min(0.05, p / (p + meas_var));
+      cell.mean = static_cast<float>(static_cast<double>(cell.mean) +
+                                     k * (z - static_cast<double>(cell.mean)));
+    }
     ++cell.sample_count;
     return true;
   }

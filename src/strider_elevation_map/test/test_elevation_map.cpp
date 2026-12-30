@@ -110,3 +110,22 @@ TEST(ElevationMapTest, OutOfBoundsAndHeightFilteredPointsIgnored) {
   EXPECT_FALSE(map.integrate_point(0.0, 0.0, 2.5, 0.0));
   EXPECT_FALSE(map.integrate_point(0.0, 0.0, -1.5, 0.0));
 }
+
+TEST(ElevationMapTest, HighVarianceDipDoesNotCarvePhantomCliff) {
+  ElevationMapConfig cfg;
+  cfg.size_x_m = 4.0;
+  cfg.size_y_m = 4.0;
+  cfg.resolution_m = 0.2;
+  ElevationMap map(cfg);
+  map.reset(0.0, 0.0);
+
+  // Establish solid flat floor with several low-variance observations
+  for (int i = 0; i < 8; ++i) {
+    ASSERT_TRUE(map.integrate_point(0.1, 0.1, 0.0, 0.0, 0.001));
+  }
+  // A single high-variance far-range tilt-bounce dip (-0.50 m) must barely move the floor
+  ASSERT_TRUE(map.integrate_point(0.1, 0.1, -0.50, 0.0, 0.04));
+  const auto* c = map.at_world(0.1, 0.1);
+  ASSERT_NE(c, nullptr);
+  EXPECT_NEAR(c->mean, 0.0F, 0.03F);
+}
