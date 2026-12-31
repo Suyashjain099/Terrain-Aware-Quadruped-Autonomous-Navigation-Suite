@@ -73,7 +73,7 @@ Measured in headless Gazebo Harmonic with the full autonomy stack active (ground
 | `stairs_base (9.5, -2.75)` | Approach blocked red stairs past `0.18 m` conduit pipe | **PASS** | `20.1 s` | Routed cleanly south around pipe (`rep = 0`, `blk = False`) |
 | `east_dock (17.5, -2.0)` (from spawn) | Full-warehouse cross past moving worker & blocked stairs | **PASS** | `23.2 s` | Routed south around red stairs (`rep = 0`, `blk = False`) |
 
-> All modified pure C++20 libraries and launch tests pass: `test_eskf`, `test_state_estimator_launch.py`, `test_elevation_map`, `test_traversability`, `test_planner`, and `test_mission_fsm`. Historical baseline acceptance output is archived in [docs/acceptance_report.md](docs/acceptance_report.md).
+> Automated acceptance suite (**6/6 PASS — 100.0%**): see [docs/acceptance_report.md](docs/acceptance_report.md). Clean scenarios achieve **`ATE RMSE = 0.016–0.116 m`**, `slip_fault` holds **`ATE = 0.821 m`** (`69` slip rejections), and `p99` planning latency is **`1.48–5.56 ms`** *(target `< 50 ms`)*.
 
 ---
 
