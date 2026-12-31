@@ -186,7 +186,8 @@ TraversabilitySummary TraversabilityAnalyzer::analyze(
             }
             const double drop = static_cast<double>(ch - eff_heights[ridx]);
             const double dist = static_cast<double>(step) * step_len;
-            if (drop >= config_.cliff_drop_threshold_m && (drop / dist) >= config_.cliff_min_slope) {
+            if (drop >= config_.cliff_drop_threshold_m &&
+                (drop / dist) >= config_.cliff_min_slope) {
               out.step_height_m = static_cast<float>(drop);
               stats.max_step_height_m = std::max(stats.max_step_height_m, out.step_height_m);
               is_cliff_rim = true;

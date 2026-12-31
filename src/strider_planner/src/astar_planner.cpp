@@ -253,8 +253,7 @@ PlanResult AStarPlanner::plan(const Costmap2D& map, const Point2D& start,
         // Prevent squeezing diagonally through 1-cell cracks between adjacent lethal walls/cliffs
         if (kDx[k] != 0 && kDy[k] != 0 &&
             (is_blocked(cx + kDx[k], cy) || is_blocked(cx, cy + kDy[k]))) {
-          const bool escaping = start_in_inflation &&
-                                !is_raw_lethal(cx + kDx[k], cy) &&
+          const bool escaping = start_in_inflation && !is_raw_lethal(cx + kDx[k], cy) &&
                                 !is_raw_lethal(cx, cy + kDy[k]) &&
                                 (std::abs(nx - sx) <= 3 && std::abs(ny - sy) <= 3);
           if (!escaping) {

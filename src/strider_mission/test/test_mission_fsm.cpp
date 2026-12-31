@@ -105,12 +105,12 @@ TEST(MissionFsmTest, RequestsBackupRecoveryDuringReplanning) {
   MissionFsm fsm(cfg);
   fsm.step({0.0, true, true, 5.0, false, false, 0, false});
 
-  fsm.step({1.0, true, false, 4.0, true, false, 0, false});             // -> WAITING
-  auto r1 = fsm.step({2.2, true, false, 4.0, true, false, 0, false});   // -> REPLAN (1)
+  fsm.step({1.0, true, false, 4.0, true, false, 0, false});            // -> WAITING
+  auto r1 = fsm.step({2.2, true, false, 4.0, true, false, 0, false});  // -> REPLAN (1)
   EXPECT_EQ(r1.state, MissionState::kReplanning);
   EXPECT_FALSE(r1.request_backup);
 
-  auto b1 = fsm.step({3.3, true, false, 4.0, true, false, 0, false});   // replan 2 -> backup!
+  auto b1 = fsm.step({3.3, true, false, 4.0, true, false, 0, false});  // replan 2 -> backup!
   EXPECT_EQ(b1.state, MissionState::kReplanning);
   EXPECT_FALSE(b1.allow_motion);
   EXPECT_TRUE(b1.request_backup);

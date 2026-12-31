@@ -84,8 +84,8 @@ struct TraversabilityConfig {
   double outlier_height_threshold_m{0.10};  ///< Min |center - neighbor_median| to flag spike/dip
   std::size_t outlier_min_neighbors{5};     ///< Min valid 8-neighbors agreeing with local surface
 
-  bool enable_cliff_detection{true};  ///< Detect sheer drop-offs across LiDAR shadow gaps
-  int cliff_shadow_search_cells{10};  ///< Max ray steps (~2.0 m @ 0.20 m) across unknown shadow
+  bool enable_cliff_detection{true};    ///< Detect sheer drop-offs across LiDAR shadow gaps
+  int cliff_shadow_search_cells{10};    ///< Max ray steps (~2.0 m @ 0.20 m) across unknown shadow
   double cliff_drop_threshold_m{0.25};  ///< Min downward drop to classify rim as untraversable
   double cliff_min_slope{0.36};         ///< Min drop/distance (~19.8 deg; ignores 9.9 deg ramps)
   double resolution_m{0.20};            ///< Grid resolution used for drop/distance slope check

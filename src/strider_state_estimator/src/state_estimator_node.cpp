@@ -88,7 +88,8 @@ class StateEstimatorNode final : public rclcpp::Node {
                                msg.angular_velocity.z);
 
     // Guard only against non-finite IMU packets; never drop free-fall/crest-liftoff ticks
-    // (where Gazebo reports |a| ~ 0.02), otherwise gyro integration and p += v*dt freeze completely.
+    // (where Gazebo reports |a| ~ 0.02), otherwise gyro integration and p += v*dt freeze
+    // completely.
     if (!accel.allFinite() || !gyro.allFinite()) {
       return;
     }

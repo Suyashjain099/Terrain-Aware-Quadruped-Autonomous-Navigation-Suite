@@ -223,9 +223,9 @@ TEST(TraversabilityTest, BlocksPlatformCliffAcrossShadowGap) {
         c.height = 0.70F;  // Raised loading platform
         c.max_height = 0.70F;
       } else if (ix <= 10) {
-        c.valid = false;   // 1.0 m LiDAR shadow gap right off the cliff
+        c.valid = false;  // 1.0 m LiDAR shadow gap right off the cliff
       } else {
-        c.height = 0.0F;   // Warehouse floor below
+        c.height = 0.0F;  // Warehouse floor below
         c.max_height = 0.0F;
       }
     }
@@ -251,8 +251,8 @@ TEST(TraversabilityTest, AllowsGentleRampAcrossShadowGap) {
   for (std::size_t iy = 0; iy < kNy; ++iy) {
     for (std::size_t ix = 0; ix < kNx; ++ix) {
       auto& c = grid[iy * kNx + ix];
-      const float h = static_cast<float>((static_cast<double>(kNx - 1 - ix) * kRes) *
-                                         std::tan(ramp_slope));
+      const float h =
+          static_cast<float>((static_cast<double>(kNx - 1 - ix) * kRes) * std::tan(ramp_slope));
       c.height = h;
       c.max_height = h;
       if (ix >= 6 && ix <= 9) {

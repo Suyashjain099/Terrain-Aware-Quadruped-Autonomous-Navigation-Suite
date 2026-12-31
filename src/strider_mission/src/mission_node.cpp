@@ -103,7 +103,9 @@ class MissionNode final : public rclcpp_lifecycle::LifecycleNode {
 
     backup_cmd_sub_ = create_subscription<geometry_msgs::msg::Twist>(
         "/planner/backup_cmd_vel", reliable_qos,
-        [this](const geometry_msgs::msg::Twist::ConstSharedPtr& msg) { latest_backup_cmd_ = *msg; });
+        [this](const geometry_msgs::msg::Twist::ConstSharedPtr& msg) {
+          latest_backup_cmd_ = *msg;
+        });
 
     RCLCPP_INFO(get_logger(), "strider_mission configured.");
     return CallbackReturn::SUCCESS;

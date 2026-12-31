@@ -169,8 +169,8 @@ bool ElevationMap::integrate_point(double x, double y, double z, double robot_z,
       cell.mean = static_cast<float>((1.0 - alpha) * static_cast<double>(cell.mean) + alpha * z);
       cell.variance = static_cast<float>(
           std::clamp(std::max(p, meas_var), config_.min_var_m2, config_.max_var_m2));
-      cell.max_height =
-          std::min(cell.max_height, static_cast<float>(std::max(z, static_cast<double>(cell.mean))));
+      cell.max_height = std::min(cell.max_height,
+                                 static_cast<float>(std::max(z, static_cast<double>(cell.mean))));
     } else {
       // Far-range uncertain return: pull only gently via standard Kalman gain
       const double p = static_cast<double>(cell.variance);
