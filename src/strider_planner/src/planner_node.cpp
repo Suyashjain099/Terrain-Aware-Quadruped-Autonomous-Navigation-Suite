@@ -55,6 +55,7 @@ class PlannerNode final : public rclcpp::Node {
     ctrl_cfg.max_wz_rps = declare_parameter<double>("max_wz_rps", 0.90);
     ctrl_cfg.lookahead_dist_m = declare_parameter<double>("lookahead_dist_m", 1.2);
     ctrl_cfg.goal_tolerance_m = declare_parameter<double>("goal_tolerance_m", 0.35);
+    goal_tolerance_m_ = ctrl_cfg.goal_tolerance_m;
     ctrl_cfg.lethal_cost = astar_cfg.lethal_cost;
     ctrl_cfg.backup_speed_mps = declare_parameter<double>("backup_speed_mps", 0.25);
     ctrl_cfg.backup_check_dist_m = declare_parameter<double>("backup_check_dist_m", 0.95);
@@ -131,6 +132,11 @@ class PlannerNode final : public rclcpp::Node {
     blocked_pub_->publish(msg);
   }
 
+  bool is_obstructed_goal_stop(const ControlOutput& ctrl) const {
+    return ctrl.goal_reached &&
+           std::hypot(goal_.x - pose_.x, goal_.y - pose_.y) > goal_tolerance_m_;
+  }
+
   void run_global_plan() {
     if (!has_odom_ || !has_costmap_ || !has_goal_) {
       return;
@@ -153,7 +159,7 @@ class PlannerNode final : public rclcpp::Node {
     // (prevents 500 ms global/local flicker deadlock while paused in front of a blocker).
     const ControlOutput check_ctrl =
         controller_->compute_command(pose_, prev_cmd_, active_path_, costmap_);
-    publish_blocked(check_ctrl.blocked);
+    publish_blocked(check_ctrl.blocked || is_obstructed_goal_stop(check_ctrl));
 
     nav_msgs::msg::Path path_msg;
     path_msg.header.stamp = now();
@@ -207,6 +213,15 @@ class PlannerNode final : public rclcpp::Node {
 
     const ControlOutput ctrl =
         controller_->compute_command(pose_, prev_cmd_, active_path_, costmap_);
+    if (is_obstructed_goal_stop(ctrl)) {
+      publish_blocked(true);
+      prev_cmd_ = {};
+      cmd_pub_->publish(cmd_msg);
+      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
+                           "Exact goal (%.2f, %.2f) is obstructed; stopped at nearest free cell.",
+                           goal_.x, goal_.y);
+      return;
+    }
     if (ctrl.blocked) {
       publish_blocked(true);
       prev_cmd_ = {};
@@ -249,6 +264,7 @@ class PlannerNode final : public rclcpp::Node {
   bool has_goal_{false};
   bool enabled_{false};
   bool backup_requested_{false};
+  double goal_tolerance_m_{0.35};
   double last_emergency_replan_sec_{-1.0};
 
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr path_pub_;
